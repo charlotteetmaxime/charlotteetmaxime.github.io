@@ -97,7 +97,7 @@ window.DEFAUT = {
 window.TEXTES = {
   famille: ["Phrase au-dessus des prénoms, quand la famille est reconnue", "{famille}, nous vous invitons au mariage de"],
   compte: ["Compte à rebours", "Dans {jours} jours"],
-  bouton: ["Bouton de la couverture", "Répondre à l’invitation"],
+  bouton: ["Bouton de la couverture", "Voir le programme"],
   agenda: ["Bouton pour ajouter à l’agenda", "Agenda"],
   avant: ["Date limite", "Merci de nous répondre avant le {date}."],
   chercher: ["Consigne avant la recherche du nom", "Indiquez votre nom : toute votre famille s’affichera."],
@@ -132,7 +132,7 @@ window.norme = x => {
   }
   /* Textes et options sont rangés dans « infos », déjà transmis par le script Google. */
   const i = x && x.sections && x.infos && !Array.isArray(x.infos) ? x.infos : {};
-  r.infos = {textes:{...(i.textes || {})}, dates:i.dates || "", annee:!!i.annee, compteur:i.compteur !== false, logement:i.logement !== false, transition:["vague","courbe","degrade","nette"].includes(i.transition) ? i.transition : "vague", pied:i.pied || "", prog:{}};
+  r.infos = {textes:{...(i.textes || {})}, dates:i.dates || "", annee:!!i.annee, compteur:i.compteur !== false, logement:i.logement !== false, transition:["vague","courbe","degrade","nette"].includes(i.transition) ? i.transition : "vague", pied:i.pied || "", cible:i.cible || "", prog:{}};
   for (const k in PROG) { const s = (i.prog || {})[k] || {}, n = Math.round(+s.t); r.infos.prog[k] = {t:n >= 12 && n <= 80 ? n : PROG[k][1], g:typeof s.g === "boolean" ? s.g : PROG[k][2], c:hexa(s.c)}; }
   /* Transmis au script Google pour l'e-mail et la feuille des réponses. */
   r.questions = r.infos.logement ? [{id:"logement", label:"Loger sur place", type:"choix", options:"oui,non"}] : [];
@@ -140,6 +140,8 @@ window.norme = x => {
   return r;
 };
 window.texte = (r, k, v) => { let t = (r.infos.textes[k] || "").trim() || TEXTES[k][1]; for (const [a,b] of Object.entries(v || {})) t = t.split("{" + a + "}").join(b); return t; };
+/* Section où mène le bouton de la couverture : celle choisie, sinon le programme, sinon la réponse */
+window.cible = r => { const l = r.sections.filter(s => s.on); return l.find(s => s.id === r.infos.cible) || l.find(s => s.type === "programme") || l.find(s => s.type === "reponse"); };
 window.datesAuto = r => { const js = [...new Set(r.moments.map(m => m.date))].filter(Boolean).sort(); return js.length ? liste(js.map((j,i) => jour(j, js[i+1] && js[i+1].slice(0,7) === j.slice(0,7) ? {day:"numeric"} : {day:"numeric",month:"long"}))) + (r.infos.annee ? " " + js[0].slice(0,4) : "") : ""; };
 /* Couleurs : un nom de palette, ou « principale,secondaire,ciel,fond ». Les quatre teintes choisies sont utilisées telles quelles ;
    seuls les textes sont foncés ou éclaircis quand ils seraient illisibles. */
@@ -186,7 +188,7 @@ function page(){const ms=tri(),js=[...new Set(ms.map(m=>m.date))].filter(Boolean
  $("dates").textContent=R.infos.dates.trim()||datesAuto(R);
  $("compte").textContent="";if(js[0]){const [y,m,d]=js[0].split("-"),t=new Date(),n=Math.round((new Date(y,m-1,d)-new Date(t.getFullYear(),t.getMonth(),t.getDate()))/864e5);$("compte").textContent=!R.infos.compteur?"":n>1?T("compte",{jours:n}):n===1?"C’est demain":n===0?"C’est aujourd’hui":""}
  sections(js.map(j=>`<div class="jr"><h3>${esc(jour(j,R.infos.annee?undefined:{weekday:"long",day:"numeric",month:"long"}))}</h3>${ms.filter(m=>m.date===j).map(m=>{const a=q(m.lieu+", "+m.adresse);return `<article class="mt"><time>${esc(heure(m.heure))}</time><h3>${esc(m.titre)}</h3><p class="ad"><strong>${esc(m.lieu)}</strong><br>${esc(m.adresse).replace(", ","<br>")}</p>${m.note?`<p class="no">${esc(m.note)}</p>`:""}<div class="go">${[["Google Maps","https://www.google.com/maps/dir/?api=1&destination="+a],["Waze","https://waze.com/ul?q="+a+"&navigate=yes"],["Plans","https://maps.apple.com/?daddr="+a],[T("agenda"),agenda(m)]].map(([t,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div></article>`}).join("")}</div>`).join(""));
- $("aller").hidden=!rs;$("rtitre").textContent=rs?.titre||"Votre réponse";
+ const ci=cible(R);$("aller").hidden=!ci;if(ci)$("aller").href=ci.type==="reponse"?"#reponse":"#s-"+ci.id;$("rtitre").textContent=rs?.titre||"Votre réponse";
  const t=new Date(),auj=[t.getFullYear(),String(t.getMonth()+1).padStart(2,"0"),String(t.getDate()).padStart(2,"0")].join("-"),clos=!!R.limite&&auj>R.limite,montre=!!foyer;
  $("lead").textContent=clos?T("clos")+(R.contact?" "+R.contact:""):(R.limite?T("avant",{date:jour(R.limite,{day:"numeric",month:"long",year:"numeric"}).replace(/^1 /,"1er ")})+" ":"")+(montre?rs?.texte||T("question"):T("chercher"));
  $("f").hidden=clos||!montre;$("qui").hidden=clos||montre;
