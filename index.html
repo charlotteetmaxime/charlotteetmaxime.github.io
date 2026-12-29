@@ -174,7 +174,10 @@ window.liste = a => a.length < 2 ? a.join("") : a.slice(0,-1).join(", ") + " et 
 </script>
 <script>{
 const $=i=>document.getElementById(i),q=encodeURIComponent,APERCU=location.hash==="#apercu"&&parent!==self,API=APERCU?"":window.API;
-const T=(k,v)=>texte(R,k,v);const range=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
+const T=(k,v)=>texte(R,k,v);/* La page s'ouvre toujours en haut, même si l'adresse copiée finit par #s-programme */
+const enHaut=()=>scrollTo({top:0,behavior:"instant"});if(!APERCU){try{history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search)}catch{}let bouge=false;for(const x of ["wheel","touchmove","keydown","click"])addEventListener(x,()=>bouge=true,{once:true,passive:true});enHaut();addEventListener("load",()=>{if(!bouge){enHaut();setTimeout(()=>bouge||enHaut(),150)}})}
+$("aller").addEventListener("click",e=>{const c=document.querySelector($("aller").getAttribute("href"));if(c){e.preventDefault();c.scrollIntoView()}});
+const range=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 let R=norme(),PH={},sig="",foyer=null,jeton=new URLSearchParams(location.search).get("f")||"";const direct=!!jeton;if(!jeton&&API)jeton=range("jeton")||"";
 let S={pers:[],q:{}};
 const tri=()=>[...R.moments].sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
