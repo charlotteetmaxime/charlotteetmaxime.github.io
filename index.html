@@ -15,6 +15,8 @@ button,.btn{font:500 18px/1.2 Newsreader,Georgia,serif;cursor:pointer;-webkit-ta
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:56px;padding:14px 34px;border:0;border-radius:99px;background:var(--vin);color:var(--sur);text-decoration:none}.btn[disabled]{opacity:.6}
 .lien{border:0;background:none;color:var(--ft);text-decoration:underline;text-underline-offset:4px;min-height:48px;padding:8px 12px}
 :focus-visible{outline:3px solid var(--vif);outline-offset:3px}
+.band,footer{position:relative}.band>.in,footer>*:not(.tr){position:relative;z-index:1}.tr{position:absolute;left:0;right:0;pointer-events:none;z-index:1}.tr svg{display:block;width:100%;height:100%}.tr.bas{bottom:-1px;height:clamp(46px,8vw,104px)}.tr.inv{transform:scaleX(-1)}.tr.gr{top:0;height:clamp(150px,20vw,230px);z-index:0}.haut>.tr{z-index:1}
+.v-vague .band,.v-courbe .band{padding-bottom:clamp(132px,18vw,210px)}.v-degrade .band,.v-degrade footer{padding-top:clamp(180px,24vw,270px)}.v-degrade .haut>.tr{top:auto;bottom:0}.v-vague .paysage{height:calc(100% - clamp(10px,2vw,26px))}
 .band{padding:clamp(80px,11vw,120px) max(6vw,24px)}.in{max-width:700px;margin:auto}
 @media(hover:hover){.btn:hover{opacity:.88}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -23,7 +25,7 @@ button,.btn{font:500 18px/1.2 Newsreader,Georgia,serif;cursor:pointer;-webkit-ta
 #voile{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#fff;color:#777;font:44px "Pinyon Script",cursive;text-align:center;padding:24px}
 #essai{background:var(--vin);color:var(--sur);text-align:center;padding:10px 20px;font-size:16px}
 .haut{position:relative;min-height:max(840px,min(100svh,920px));display:grid;align-content:start;justify-items:center;text-align:center;padding:clamp(52px,9vh,90px) 24px 0;overflow:hidden;background:var(--s1)}
-.paysage{position:absolute;inset:0;width:100%;height:100%}.haut>div{position:relative;z-index:2}#couv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ph .paysage{display:none}.ph::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#0009,#0005)}.haut.ph h1,.haut.ph p{color:#fff}
+.paysage{position:absolute;inset:0;width:100%;height:100%}.haut>div:not(.tr){position:relative;z-index:2}#couv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.ph .paysage{display:none}.ph::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(#0009,#0005)}.haut.ph h1,.haut.ph p{color:#fff}
 .haut h1{font-size:calc(clamp(72px,13vw,132px)*var(--ech,1));line-height:.9;margin:22px 0 26px}.haut h1 span{display:inline-block;padding:0 .08em}.haut h1{color:var(--ht)}.haut p{color:var(--hx);font-size:21px;line-height:1.5}.haut .btn{margin-top:30px}
 @media(max-width:640px){.haut h1 span{display:block}.haut h1 .et{font-size:.55em;line-height:1.05}}
 </style>
@@ -66,7 +68,7 @@ footer{background:var(--vin);color:var(--sur);text-align:center;padding:72px 24p
 <div class="fin"><p id="err" role="alert"></p><button class="btn" id="envoi">Envoyer notre réponse</button></div></form></div>
 <div id="merci" hidden tabindex="-1"><h2 id="tmerci"></h2><p id="mtexte"></p><div id="recap"></div><button type="button" class="lien" id="modif">Modifier notre réponse</button></div>
 </div></section></main>
-<footer><h2 id="noms2"></h2><p id="contact"></p></footer>
+<footer id="pied"><h2 id="noms2"></h2><p id="contact"></p></footer>
 <script src="config.js"></script><script>/* Valeurs de départ. Ensuite, tout se modifie dans la page de gestion, onglet Faire-part. */
 window.DEFAUT = {
   prenoms: "Charlotte & Maxime",
@@ -127,7 +129,7 @@ window.norme = x => {
   }
   /* Textes et options sont rangés dans « infos », déjà transmis par le script Google. */
   const i = x && x.sections && x.infos && !Array.isArray(x.infos) ? x.infos : {};
-  r.infos = {textes:{...(i.textes || {})}, dates:i.dates || "", annee:!!i.annee, compteur:i.compteur !== false, logement:i.logement !== false, pied:i.pied || ""};
+  r.infos = {textes:{...(i.textes || {})}, dates:i.dates || "", annee:!!i.annee, compteur:i.compteur !== false, logement:i.logement !== false, transition:["vague","courbe","degrade","nette"].includes(i.transition) ? i.transition : "vague", pied:i.pied || ""};
   /* Transmis au script Google pour l'e-mail et la feuille des réponses. */
   r.questions = r.infos.logement ? [{id:"logement", label:"Loger sur place", type:"choix", options:"oui,non"}] : [];
   if (/^\s*maxime\s*(&|et)\s*charlotte\s*$/i.test(r.prenoms)) r.prenoms = "Charlotte & Maxime";
@@ -180,6 +182,7 @@ function page(){const ms=tri(),js=[...new Set(ms.map(m=>m.date))].filter(Boolean
  const t=new Date(),auj=[t.getFullYear(),String(t.getMonth()+1).padStart(2,"0"),String(t.getDate()).padStart(2,"0")].join("-"),clos=!!R.limite&&auj>R.limite,montre=!!foyer;
  $("lead").textContent=clos?T("clos")+(R.contact?" "+R.contact:""):(R.limite?T("avant",{date:jour(R.limite,{day:"numeric",month:"long",year:"numeric"}).replace(/^1 /,"1er ")})+" ":"")+(montre?rs?.texte||T("question"):T("chercher"));
  $("f").hidden=clos||!montre;$("qui").hidden=clos||montre;
+ passages();
  $("fam").innerHTML=(S.pers.length>1?'<button type="button" class="btn" data-tous="oui">'+esc(T("tous"))+'</button><button type="button" class="btn" data-tous="non">'+esc(T("aucun"))+'</button>':"")+(foyer&&!direct?'<button type="button" class="lien" id="autre">Ce n’est pas votre invitation ?</button>':"")}
 async function image(el,id){try{const d=PH[id]||(PH[id]=API?(await fetch(API+"?photo="+q(id)).then(r=>r.json())).data:"");if(/^data:image\/(jpeg|png|webp);base64,/.test(d||"")){if(el.src!==d)el.src=d}else el.hidden=true}catch{el.hidden=true}}
 function sections(jours){const c=JSON.stringify([R.sections,jours,Object.keys(PH).length]);if(c===sig)return;sig=c;const rep=$("reponse"),ok=u=>/^https:\/\//.test(u||"");let n=0;
@@ -188,6 +191,12 @@ function sections(jours){const c=JSON.stringify([R.sections,jours,Object.keys(PH
   e.innerHTML='<div class="in">'+(mot?(s.photos?.[0]?`<img alt="Les mariés" data-ph="${esc(s.photos[0])}">`:"")+t+`<p>${esc(s.texte)}</p>`:t+(s.texte?`<p class="tx">${esc(s.texte)}</p>`:"")+(s.type==="programme"?jours:s.type==="photos"?`<div class="gal">${(s.photos||[]).map(p=>`<img alt="" data-ph="${esc(p)}">`).join("")}</div>`:s.type==="liste"?(s.items||[]).map(i=>`<div class="carte"><h3>${esc(i.t)}</h3>${i.x?`<p>${esc(i.x)}</p>`:""}${ok(i.u)?`<a class="btn" href="${esc(i.u)}" target="_blank" rel="noopener">En savoir plus</a>`:""}</div>`).join(""):s.type==="lien"&&ok(s.lien)?`<p class="centre"><a class="btn" href="${esc(s.lien)}" target="_blank" rel="noopener">${esc(s.bouton||"Ouvrir")}</a></p>`:""))+"</div>";
   e.querySelectorAll("[data-ph]").forEach(i=>image(i,i.dataset.ph));return e});
  $("corps").replaceChildren(...l,...(l.includes(rep)?[]:[Object.assign(rep,{hidden:true})]))}
+/* Passage d'une section à l'autre : la forme prend la couleur de la section suivante */
+const FORMES={vague:'<path d="M0 46C150 8 290 6 450 34S760 84 930 56 1130 14 1200 26V100H0Z" opacity=".4"/><path d="M0 66C170 24 330 30 500 56S830 98 1000 68 1150 40 1200 46V101H0Z"/>',courbe:'<path d="M0 100C260 14 940 14 1200 100V101H0Z"/>'};
+function passages(){const t=R.infos.transition;document.body.className="v-"+t;document.querySelectorAll(".tr").forEach(e=>e.remove());if(t==="nette")return;
+ const l=[$("haut"),...document.querySelectorAll("#corps>section:not([hidden])"),$("pied")],c=e=>e.id==="haut"?"":e.id==="pied"||e.classList.contains("mot")?"var(--vin)":e.classList.contains("r0")?"var(--rose)":"var(--clair)";
+ l.slice(1).forEach((b,i)=>{const a=l[i],x=c(a),y=c(b);if(x===y)return;const d=document.createElement("div");d.setAttribute("aria-hidden","true");
+  if(t==="degrade"){d.className="tr gr";d.style.background=`linear-gradient(${x||"transparent"},${y})`;(x?b:a).append(d)}else{d.className="tr bas"+(i%2?" inv":"");d.innerHTML=`<svg viewBox="0 0 1200 100" preserveAspectRatio="none" style="fill:${y}">${FORMES[t]}</svg>`;a.append(d)}})}
 function gens(){$("gens").innerHTML=S.pers.map((p,i)=>`<fieldset class="pe" data-p="${esc(p.id)}"><h3>${esc(p.n)}</h3>${tri().map(m=>`<div class="li"><strong>${esc(m.titre)}</strong><small>${esc(jour(m.date,{weekday:"long",day:"numeric",month:"long"}))}, ${esc(heure(m.heure))}</small><div class="on" role="group" aria-label="${esc(m.titre)}">${["oui","non"].map(v=>`<button type="button" id="${v}-${esc(p.id)}-${esc(m.id)}" data-m="${esc(m.id)}" data-v="${v}">${COCHE}${esc(T(v))}</button>`).join("")}</div></div>`).join("")}</fieldset>`).join("");marque()}
 /* La couleur du choix est posée directement sur le bouton touché */
 function marque(){document.querySelectorAll("#gens [data-m]").forEach(b=>{const p=S.pers.find(p=>p.id===b.closest("[data-p]").dataset.p),o=p?.m[b.dataset.m]===b.dataset.v;b.classList.toggle("choisi",o);b.setAttribute("aria-pressed",o)});
