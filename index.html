@@ -69,6 +69,10 @@ footer{background:var(--vin);color:var(--sur);text-align:center;padding:72px 24p
 <div class="fin"><p id="err" role="alert"></p><button class="btn" id="envoi">Envoyer notre réponse</button></div></form></div>
 <div id="merci" hidden tabindex="-1"><h2 id="tmerci"></h2><p id="mtexte"></p><div id="recap"></div><button type="button" class="lien" id="modif">Modifier notre réponse</button></div>
 </div></section></main>
+<style>
+#son{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;align-items:center;gap:8px;min-height:52px;min-width:52px;justify-content:center;padding:8px 15px;border:2px solid #fff;border-radius:99px;background:var(--vin);color:var(--sur);font-size:16px;box-shadow:0 3px 14px #0003}#son svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#son .x{display:none}#son.joue span,#son.coupe span{display:none}#son.coupe .x{display:block}
+</style>
+<button type="button" id="son" hidden aria-label="Lancer la musique"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"/><path class="x" d="M3 3l18 18"/></svg><span>Musique</span></button>
 <footer id="pied"><h2 id="noms2"></h2><p id="contact"></p></footer>
 <script src="config.js"></script><script>/* Valeurs de départ. Ensuite, tout se modifie dans la page de gestion, onglet Faire-part. */
 window.DEFAUT = {
@@ -132,7 +136,7 @@ window.norme = x => {
   }
   /* Textes et options sont rangés dans « infos », déjà transmis par le script Google. */
   const i = x && x.sections && x.infos && !Array.isArray(x.infos) ? x.infos : {};
-  r.infos = {textes:{...(i.textes || {})}, dates:i.dates || "", annee:!!i.annee, compteur:i.compteur !== false, logement:i.logement !== false, transition:["vague","courbe","degrade","nette"].includes(i.transition) ? i.transition : "vague", pied:i.pied || "", cible:i.cible || "", prog:{}};
+  r.infos = {textes:{...(i.textes || {})}, dates:i.dates || "", annee:!!i.annee, compteur:i.compteur !== false, logement:i.logement !== false, transition:["vague","courbe","degrade","nette"].includes(i.transition) ? i.transition : "vague", pied:i.pied || "", cible:i.cible || "", musique:i.musique !== false, volume:+i.volume >= 2 && +i.volume <= 70 ? Math.round(+i.volume) : 20, prog:{}};
   for (const k in PROG) { const s = (i.prog || {})[k] || {}, n = Math.round(+s.t); r.infos.prog[k] = {t:n >= 12 && n <= 80 ? n : PROG[k][1], g:typeof s.g === "boolean" ? s.g : PROG[k][2], c:hexa(s.c)}; }
   /* Transmis au script Google pour l'e-mail et la feuille des réponses. */
   r.questions = r.infos.logement ? [{id:"logement", label:"Loger sur place", type:"choix", options:"oui,non"}] : [];
@@ -175,7 +179,7 @@ window.liste = a => a.length < 2 ? a.join("") : a.slice(0,-1).join(", ") + " et 
 <script>{
 const $=i=>document.getElementById(i),q=encodeURIComponent,APERCU=location.hash==="#apercu"&&parent!==self,API=APERCU?"":window.API;
 const T=(k,v)=>texte(R,k,v);/* La page s'ouvre toujours en haut, même si l'adresse copiée finit par #s-programme */
-const enHaut=()=>scrollTo({top:0,behavior:"instant"});if(!APERCU){try{history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search)}catch{}let bouge=false;for(const x of ["wheel","touchmove","keydown","click"])addEventListener(x,()=>bouge=true,{once:true,passive:true});enHaut();addEventListener("load",()=>{if(!bouge){enHaut();setTimeout(()=>bouge||enHaut(),150)}})}
+const enHaut=()=>scrollTo({top:0,behavior:"instant"});if(!APERCU){try{history.scrollRestoration="manual";if(location.hash)history.replaceState(null,"",location.pathname+location.search)}catch{}let bouge=false;for(const x of ["wheel","touchmove","keydown","click"])addEventListener(x,()=>bouge=true,{once:true,passive:true});enHaut();addEventListener("load",()=>{if(!bouge){enHaut();setTimeout(()=>bouge||enHaut(),150)}});addEventListener("pageshow",e=>{if(e.persisted)enHaut()});addEventListener("hashchange",()=>{try{history.replaceState(null,"",location.pathname+location.search)}catch{}enHaut();setTimeout(enHaut,60)})}
 $("aller").addEventListener("click",e=>{const c=document.querySelector($("aller").getAttribute("href"));if(c){e.preventDefault();c.scrollIntoView()}});
 const range=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 let R=norme(),PH={},sig="",foyer=null,jeton=new URLSearchParams(location.search).get("f")||"";const direct=!!jeton;if(!jeton&&API)jeton=range("jeton")||"";
@@ -195,7 +199,7 @@ function page(){const ms=tri(),js=[...new Set(ms.map(m=>m.date))].filter(Boolean
  const t=new Date(),auj=[t.getFullYear(),String(t.getMonth()+1).padStart(2,"0"),String(t.getDate()).padStart(2,"0")].join("-"),clos=!!R.limite&&auj>R.limite,montre=!!foyer;
  $("lead").textContent=clos?T("clos")+(R.contact?" "+R.contact:""):(R.limite?T("avant",{date:jour(R.limite,{day:"numeric",month:"long",year:"numeric"}).replace(/^1 /,"1er ")})+" ":"")+(montre?rs?.texte||T("question"):T("chercher"));
  $("f").hidden=clos||!montre;$("qui").hidden=clos||montre;
- passages();$("ps").textContent=progCSS(R,"#corps");
+ if(la){bouton();if(!R.infos.musique&&au)au.pause()}passages();$("ps").textContent=progCSS(R,"#corps");
  $("fam").innerHTML=(S.pers.length>1?'<button type="button" class="btn" data-tous="oui">'+esc(T("tous"))+'</button><button type="button" class="btn" data-tous="non">'+esc(T("aucun"))+'</button>':"")+(foyer&&!direct?'<button type="button" class="lien" id="autre">Ce n’est pas votre invitation ?</button>':"")}
 async function image(el,id){try{const d=PH[id]||(PH[id]=API?(await fetch(API+"?photo="+q(id)).then(r=>r.json())).data:"");if(/^data:image\/(jpeg|png|webp);base64,/.test(d||"")){if(el.src!==d)el.src=d}else el.hidden=true}catch{el.hidden=true}}
 function sections(jours){const c=JSON.stringify([R.sections,jours,Object.keys(PH).length]);if(c===sig)return;sig=c;const rep=$("reponse"),ok=u=>/^https:\/\//.test(u||"");let n=0;
@@ -239,5 +243,16 @@ function start(h){if(h?.S)({S,foyer,jeton}=h);let vu=null;try{vu=JSON.parse(rang
  if(API){if(vu)R=norme(vu);else{$("voile").hidden=false;setTimeout(()=>$("voile").hidden=true,4000)}}pose({});
  if(APERCU){addEventListener("message",e=>{if(e.source!==parent||e.data?.type!=="apercu")return;PH=e.data.photos||{};pose({reglages:e.data.reglages})});parent.postMessage({type:"pret"},"*");return}
  if(API)fetch(API+"?f="+q(jeton)).then(r=>r.json()).then(d=>{if(!d.ok)throw 0;range("reglages",JSON.stringify(d.reglages));if(!S.pers.some(p=>Object.keys(p.m).length||p.n)){S.pers=[];pose(d)}else{const n={...d};delete n.foyer;pose(n)}}).catch(()=>{$("err").textContent="Le programme affiché n’a pas pu être actualisé. Rechargez la page avant de répondre."}).finally(()=>$("voile").hidden=true)}
+/* Musique : musique.mp3, posée à côté de cette page. Elle démarre en douceur au premier appui, jamais avant : les navigateurs l'interdisent. */
+let au=null,ctx=null,gain=null,veut=true,la=false;const volume=()=>R.infos.volume/100;
+function bouton(){const b=$("son"),j=!!au&&!au.paused;b.hidden=!la||!R.infos.musique;b.classList.toggle("joue",j);b.classList.toggle("coupe",!j&&!veut);b.setAttribute("aria-label",j?"Couper la musique":"Lancer la musique")}
+async function joue(){if(!la||!R.infos.musique||(au&&!au.paused))return;
+ if(!au){au=new Audio("musique.mp3");au.loop=true;au.onplay=au.onpause=bouton;try{ctx=new (window.AudioContext||window.webkitAudioContext);gain=ctx.createGain();gain.gain.value=0;ctx.createMediaElementSource(au).connect(gain).connect(ctx.destination)}catch{gain=null;au.volume=volume()}}
+ try{ctx?.resume();await au.play();if(gain){const t=ctx.currentTime;gain.gain.cancelScheduledValues(t);gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume(),t+3)}}catch{}bouton()}
+function musique(){if(APERCU)return;veut=range("muet")!=="1";fetch("musique.mp3",{method:"HEAD"}).then(r=>{la=r.ok&&!/html/.test(r.headers.get("content-type")||"");bouton()}).catch(()=>{});
+ for(const x of ["click","touchend","keydown"])addEventListener(x,e=>{if(veut&&!e.target.closest?.("#son"))joue()},{passive:true});
+ $("son").onclick=()=>{if(au&&!au.paused){veut=false;range("muet","1");au.pause();bouton()}else{veut=true;range("muet","0");joue()}};
+ document.addEventListener("visibilitychange",()=>{if(!au)return;if(document.hidden)au.pause();else if(veut)joue()})}
+musique();
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,foyer,jeton}));hot?.ready?hot.ready(start):start(hot?.data);
 }</script></body></html>
